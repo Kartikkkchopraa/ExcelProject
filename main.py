@@ -1,62 +1,56 @@
-
 import pandas as pd
 import os
 
+from mappings import FORMAT_MAPPINGS
 from excel_utils import process_workbook, write_output_file
 
-from mappings import FORMAT_MAPPINGS
 TRACKER_FILE = "input/Tracker.xlsx"
-
-from excel_utils import process_workbook
 
 tracker_df = pd.read_excel(TRACKER_FILE)
 
-# print(tracker_df)
-
 for index, row in tracker_df.iterrows():
-    print("Row: ",index+1)
-    print("File Name :", row["File Name"])
+
+    print(f"\n{'='*60}")
+    print(f"Processing Row : {index + 1}")
+    print(f"{'='*60}")
+
+    print("File Name      :", row["File Name"])
     print("Account Number :", row["Account Number"])
-    print("Format ID :", row["Format ID"])
-    print("Reviewer :", row["Reviewer"])
-    print("\n")
+    print("Format IDs     :", row["Format ID"])
+    print("Reviewer       :", row["Reviewer"])
+    print()
 
-    format_id = int(row["Format ID"])
-    mapping = FORMAT_MAPPINGS[format_id]
+    # Convert "2,3,5" -> [2,3,5]
+    format_ids = [
+        int(x.strip())
+        for x in str(row["Format ID"]).split(",")
+    ]
 
-    if mapping is None:
-        print(f"Unknown Format ID : {format_id}")
-        continue
-
-    headers = list(mapping.keys())
-    output_headers = list(mapping.values())
-
-    print("Input Headers :", headers)
-    print("Output Headers:", output_headers)
-    print("\n")
+    print("Possible Formats :", format_ids)
+    print()
 
     file_path = os.path.join("input", row["File Name"])
-    print("filePath: ", file_path)
-    print('\n')
 
+    print("File Path :", file_path)
+    print()
 
     all_data = process_workbook(
         file_path,
-        mapping
+        format_ids
     )
 
-    print(f"Rows Extracted : {len(all_data)}")
+    print(f"\nRows Extracted : {len(all_data)}")
 
-    print("\nExtracted Data:")
+    print("\nExtracted Data:\n")
 
     for record in all_data:
-        print(record)   
-    
-    print("\n")
+        print(record)
+
+    print()
 
     output_file = os.path.join(
         "output",
-        f"Output_{row["File Name"]}"
+        f"Output_{row['File Name']}"
     )
 
     write_output_file(

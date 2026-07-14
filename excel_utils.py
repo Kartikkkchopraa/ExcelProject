@@ -136,63 +136,66 @@ def extract_sheet_data(df, header_row, header_columns, mapping):
 
 
 
-def process_workbook(file_path, mapping):
-    """
-    Processes all sheets of a workbook.
+from mappings import FORMAT_MAPPINGS
 
-    Parameters:
-        file_path : Path of the workbook
-        mapping : Mapping for the current Format ID
-
-    Returns:
-        all_data : List containing extracted rows from every matching sheet
-    """
+def process_workbook(file_path, format_ids):
 
     all_data = []
 
-    # Open workbook
     excel = pd.ExcelFile(file_path)
 
-    # Headers we need to search
-    required_headers = list(mapping.keys())
-
-    # Process every sheet
     for sheet_name in excel.sheet_names:
 
-        print(f"Searching Sheet: {sheet_name}")
+        print(f"\nSearching Sheet : {sheet_name}")
 
         df = pd.read_excel(
-            file_path,
+            excel,
             sheet_name=sheet_name,
             header=None
         )
 
-        # Find header row
-        header_row, header_columns = find_header_row(
-            df,
-            required_headers
-        )
+        sheet_processed = False
 
-        # Header not found
-        if header_row is None:
-            print("Headers not found.")
-            continue
+        # Try each format for this sheet
+        for format_id in format_ids:
 
-        print(f"Headers found in row {header_row}")
+            print(f"Trying Format {format_id}")
 
-        # Extract data
-        sheet_data = extract_sheet_data(
-            df,
-            header_row,
-            header_columns,
-            mapping
-        )
+            mapping = FORMAT_MAPPINGS.get(format_id)
 
-        # Combine with previous sheets
-        all_data.extend(sheet_data)
+            if mapping is None:
+                continue
+
+            required_headers = list(mapping.keys())
+
+            header_row, header_columns = find_header_row(
+                df,
+                required_headers
+            )
+
+            if header_row is None:
+                continue
+
+            print(f"Matched Format {format_id}")
+
+            sheet_data = extract_sheet_data(
+                df,
+                header_row,
+                header_columns,
+                mapping
+            )
+
+            all_data.extend(sheet_data)
+
+            sheet_processed = True
+
+            # Don't try other formats for this sheet
+            break
+
+        if not sheet_processed:
+            print("No matching format found for this sheet.")
 
     return all_data
-
 
 
 
